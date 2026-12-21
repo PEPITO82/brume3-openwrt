@@ -14,6 +14,10 @@ on:
         description: "Alle Kernelmodule mitbauen (dauert länger, erlaubt spätere Nachinstallation)"
         type: boolean
         default: true
+      cherry_picks:
+        description: "Optional: zusätzliche Commits aus GLiNet-Tech/openwrt, die auf source_ref gepickt werden (durch Leerzeichen getrennt)"
+        required: false
+        default: ""
       packages_prs:
         description: "Optional: PR-Nummern aus openwrt/packages zum Testen, durch Leerzeichen getrennt (z. B. 31426)"
         required: false
@@ -56,6 +60,10 @@ jobs:
           git clone --filter=blob:none -b mt5000 "$SOURCE_REPO" "$OPENWRT_PATH"
           cd "$OPENWRT_PATH"
           git checkout "${{ inputs.source_ref || 'mt5000' }}"
+          for c in ${{ inputs.cherry_picks }}; do
+            echo ">> Cherry-pick $c"
+            git -c user.name=ci -c user.email=ci@localhost cherry-pick "$c"
+          done
           echo "SRC_REV=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
           git log --oneline -3
 
@@ -225,5 +233,6 @@ jobs:
             Quelle: GLiNet-Tech/openwrt @ ${{ env.SRC_REV }} (OpenWrt main + PR #24237)
             Zusatz: copy_config-Fix (Einstellungen behalten beim Sysupgrade), Switch-Reset-Pin-Prüfung (GPIO 48)
             Alle kmods: ${{ inputs.all_kmods || 'true' }}
+            Basis: ${{ inputs.source_ref || 'mt5000' }}, zusätzlich gepickt: ${{ inputs.cherry_picks || 'nichts' }}
             Getestete openwrt/packages-PRs: ${{ inputs.packages_prs || 'keine' }}
           files: out/*
