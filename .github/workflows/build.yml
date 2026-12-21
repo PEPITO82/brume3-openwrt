@@ -209,9 +209,16 @@ jobs:
               find bin/packages -type f -name "${p}[-_][0-9]*.apk" -exec cp -v {} "$OUT/" \; || true
             done < "$GITHUB_WORKSPACE/pr-pakete.txt"
           fi
+          TAG="brume3-$(date +%Y%m%d)-${{ github.run_number }}"
+          # Datum + Build-Nummer in die Dateinamen der Images und des Manifests
+          for f in "$OUT"/openwrt-mediatek-filogic-glinet_gl-mt5000*; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" | sed "s/^openwrt-mediatek-filogic-glinet_gl-mt5000/${TAG}-gl-mt5000/")
+            mv "$f" "$OUT/$n"
+          done
           (cd "$OUT" && sha256sum * > sha256sums.txt) || true
           ls -la "$OUT"
-          echo "TAG=brume3-$(date +%Y%m%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Als Artefakt hochladen
         if: always()
